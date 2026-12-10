@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pařanská noc – DDM České Budějovice</title>
+<meta name="description" content="Herní přespávačka pro děti 10–14 let. 28.–29. 1. 2027, DDM České Budějovice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1026; --panel: #141c3d; --ink: #000;
+    --gold: #f2c14e; --gold-d: #b8862a; --text: #eef1fa; --muted: #a9b3d1;
+    --px: "Press Start 2P", monospace; --body: "Pixelify Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: var(--body); font-size: 18px; color: var(--text); line-height: 1.45;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 16px 16px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 22px 14px 50px; }
+
+  /* pixelový rámeček */
+  .px-box {
+    background: var(--panel);
+    box-shadow:
+      0 0 0 4px var(--ink),
+      0 0 0 8px var(--gold),
+      0 0 0 12px var(--ink),
+      8px 8px 0 12px rgba(0,0,0,.5);
+    margin: 12px;
+  }
+
+  header { text-align: center; margin: 8px 0 26px; }
+  .kicker { font-family: var(--px); color: var(--muted); font-size: .55rem; line-height: 1.8; letter-spacing: .04em; }
+  h1 {
+    font-family: var(--px); font-weight: 400; font-size: clamp(1.45rem, 7.2vw, 2.3rem); line-height: 1.3;
+    margin: 12px 0 10px; color: var(--gold);
+    text-shadow: 3px 3px 0 #a3471d, 6px 6px 0 #000;
+  }
+  .sub { color: var(--muted); margin: 0; }
+  .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* --- animace --- */
+  .stage { position: relative; cursor: pointer; }
+  canvas { display: block; width: 100%; aspect-ratio: 4 / 5; image-rendering: pixelated; }
+  .sound {
+    position: absolute; top: 10px; right: 10px; z-index: 2;
+    font-family: var(--px); font-size: .55rem; color: var(--gold); background: #000;
+    border: 0; padding: 8px 10px; cursor: pointer; box-shadow: 0 0 0 2px var(--gold);
+  }
+  .paused-badge {
+    position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%);
+    font-family: var(--px); font-size: .9rem; color: #fff; background: rgba(0,0,0,.8);
+    padding: 14px 18px; box-shadow: 0 0 0 3px #fff; display: none;
+  }
+  .stage.paused .paused-badge { display: block; }
+  .dialog {
+    position: relative; padding: 14px 16px 16px; min-height: 132px; background: #05081a;
+    border-top: 4px solid #000;
+  }
+  .cap-tag { text-transform: uppercase; font-family: var(--px); font-size: .55rem; color: #000; background: var(--gold); padding: 5px 7px; display: inline-block; }
+  .cap-title { font-family: var(--px); font-size: .82rem; line-height: 1.5; margin: 10px 0 8px; color: #fff; }
+  .cap-text { margin: 0; color: #d3d9ee; font-size: 1.05rem; min-height: 2.9em; }
+  .next { position: absolute; right: 14px; bottom: 10px; color: var(--gold); font-size: .8rem; }
+  .xp { display: flex; gap: 4px; padding: 0 16px 14px; background: #05081a; }
+  .xp button { flex: 1; height: 12px; border: 0; padding: 0; cursor: pointer; background: #1d2650; position: relative; box-shadow: inset 0 0 0 2px #000; }
+  .xp button i { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 0; background: var(--gold); }
+  .hint { text-align: center; color: var(--muted); font-size: .85rem; margin: 8px 0 22px; }
+
+  /* --- info a CTA --- */
+  .info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 4px 26px; }
+  .info div { background: var(--panel); box-shadow: 0 0 0 3px #000, 0 0 0 5px #2e3b72; padding: 10px 4px; text-align: center; }
+  .info b { display: block; font-family: var(--px); color: var(--gold); font-size: .5rem; margin-bottom: 6px; font-weight: 400; }
+  .info span { font-weight: 700; font-size: 1.02rem; }
+  .info small { display: block; color: var(--muted); font-size: .8rem; }
+  .cta {
+    display: block; text-align: center; text-decoration: none; margin: 0 8px;
+    font-family: var(--px); font-size: .95rem; line-height: 1.5; color: #1a1405; background: var(--gold);
+    padding: 18px 12px; box-shadow: inset -6px -6px 0 var(--gold-d), inset 6px 6px 0 #ffe7a3, 0 0 0 4px #000, 6px 6px 0 4px #000;
+    transition: transform .05s;
+  }
+  .cta:active { transform: translate(4px, 4px); box-shadow: inset -6px -6px 0 var(--gold-d), inset 6px 6px 0 #ffe7a3, 0 0 0 4px #000; }
+  .cta small { display: block; font-family: var(--body); font-size: .9rem; font-weight: 600; margin-top: 6px; }
+  .parents { padding: 18px 18px 16px; margin-top: 34px; }
+  .parents h2 { margin: 0 0 12px; font-family: var(--px); font-weight: 400; font-size: .8rem; color: var(--gold); }
+  .parents p { margin: 0 0 10px; }
+  .parents p:last-child { margin-bottom: 0; }
+  .bring { margin-top: 26px; text-align: center; color: var(--muted); font-size: .95rem; }
+  .bring b { color: var(--gold); }
+  .credit { margin-top: 18px; text-align: center; color: #5d6890; font-size: .75rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">DDM ČESKÉ BUDĚJOVICE ZVE NA HERNÍ PŘESPÁVAČKU</div>
+    <h1>PAŘANSKÁ<br>NOC</h1>
+    <p class="sub">…aneb jak jsme spolu hráli hry bez internetu</p>
+  </header>
+
+  <div class="px-box">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <button type="button" class="sound" id="sound">♪ ZVUK: VYP</button>
+      <div class="paused-badge">PAUZA</div>
+    </div>
+    <div class="dialog">
+      <span class="cap-tag" id="capTag"></span>
+      <p class="cap-title" id="capTitle"></p>
+      <p class="cap-text" id="capText"></p>
+      <span class="next blink">▼</span>
+    </div>
+    <div class="xp" id="dots"></div>
+  </div>
+  <p class="hint">Klepnutím na obraz pozastavíš</p>
+
+  <div class="info">
+    <div><b>KDY</b><span>28.–29. 1. 2027</span><small>16:00 – 11:00</small></div>
+    <div><b>VĚK</b><span>10–14 let</span><small>jinak po domluvě</small></div>
+    <div><b>CENA</b><span>400 Kč</span><small>jídlo a pití v ceně</small></div>
+  </div>
+
+  <a class="cta" id="cta" href="#" target="_blank" rel="noopener">
+    ▶ CHCI TAM!
+    <small>Přihláška · počet míst je omezený</small>
+  </a>
+
+  <section class="parents px-box">
+    <h2>PRO RODIČE</h2>
+    <p>Hrát se bude, a pořádně. Jen ne každý sám u svého monitoru. Všichni jsme v jedné síti, takže se děti musí domluvit, kdo staví, kdo brání a kdo jde na průzkum. Občas u toho bude pěkně hlučno, ale to k tomu patří.</p>
+    <p>Mezi hraním si dáme pauzu na deskovky, karty, protažení a hlavně na společné jídlo.</p>
+    <p>Kdo chce, může si naprogramovat vláček Intelino nebo s pomocí AI vymyslet vlastní hru.</p>
+    <p>Večer pustíme film a jde se do spacáků. Celou noc je u dětí lektor a internet necháme vypnutý.</p>
+  </section>
+
+  <p class="bring"><b>S sebou:</b> spacák, karimatka, přezůvky, pyžamo, hygienické potřeby, láhev na pití.</p>
+  <p class="credit" id="credit"></p>
+</div>
+
+<audio id="music" loop preload="none"></audio>
+
+<script>
+/* ====== NASTAVENÍ – tady upravuješ ====== */
+const PRIHLASKA_URL = "SEM_VLOZ_ODKAZ_NA_PRIHLASKU";
+const HUDBA_SOUBOR  = "hudba.mp3";   // mp3 nahraj do repozitáře vedle index.html
+const HUDBA_KREDIT  = "Hudba: The Return of the 8-bit Era – DJARTMUSIC (Pixabay)";
+/* ======================================== */
+document.getElementById('cta').href = PRIHLASKA_URL;
+document.getElementById('credit').textContent = HUDBA_KREDIT;
+
+(() => {
+  const W = 720, H = 900, DUR = 7, LO = 4;          // LO = velikost jednoho „pixelu“
+  const cv = document.getElementById('cv'), mctx = cv.getContext('2d');
+  const lo = document.createElement('canvas'); lo.width = W / LO; lo.height = H / LO;
+  const lctx = lo.getContext('2d');
+  let ctx = lctx;
+  const stage = document.getElementById('stage');
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = cv.getBoundingClientRect();
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- pomocné funkce ----------
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+  const seg = (p, a, b) => clamp((p - a) / (b - a));
+  function rr(x, y, w, h, r, fill) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
+  function circ(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fillStyle = fill; ctx.fill(); }
+  function grad(c1, c2) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  function glow(x, y, r, color) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r*2, r*2);
+  }
+  function line(x1, y1, x2, y2, w, color) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.strokeStyle = color; ctx.stroke();
+  }
+
+  const stars = Array.from({length: 70}, (_, i) => ({
+    x: (i * 97.3) % W, y: (i * 53.7) % 420, r: 1 + (i % 3) * .6, ph: i * 1.7
+  }));
+  function sky(T, c1 = '#0a1230', c2 = '#1d2c5e') {
+    grad(c1, c2);
+    stars.forEach(s => { ctx.globalAlpha = .45 + .45 * Math.sin(T*2 + s.ph); circ(s.x, s.y, s.r, '#fff'); });
+    ctx.globalAlpha = 1;
+  }
+  function room(T) {
+    grad('#1a1d3c', '#2a2347');
+    rr(0, 650, W, 250, 0, '#3a2a2a');                       // podlaha
+    // světelný řetěz
+    for (let i = 0; i < 14; i++) {
+      const x = 20 + i * 52, y = 70 + Math.sin(i / 13 * Math.PI) * 40;
+      const on = .55 + .45 * Math.sin(T*3 + i);
+      glow(x, y, 26, `rgba(255,210,120,${.35*on})`); circ(x, y, 6, `rgba(255,225,150,${.6+.4*on})`);
+    }
+  }
+
+  // postavička: x,y = boky; o = {shirt, hair, skin, pants, standing, armL:[dx,dy], armR:[dx,dy], vr, phones, sleepy}
+  function kid(x, y, o) {
+    const skin = o.skin || '#f1c7a0';
+    if (o.standing) {
+      line(x - 10, y, x - 12 + (o.legL || 0), y + 55, 13, o.pants || '#2c3a66');
+      line(x + 10, y, x + 12 + (o.legR || 0), y + 55, 13, o.pants || '#2c3a66');
+    }
+    const aL = o.armL || [-30, 40], aR = o.armR || [30, 40];
+    line(x - 18, y - 48, x - 18 + aL[0], y - 48 + aL[1], 11, o.shirt);
+    line(x + 18, y - 48, x + 18 + aR[0], y - 48 + aR[1], 11, o.shirt);
+    circ(x - 18 + aL[0], y - 48 + aL[1], 6.5, skin); circ(x + 18 + aR[0], y - 48 + aR[1], 6.5, skin);
+    rr(x - 23, y - 62, 46, 64, 16, o.shirt);
+    circ(x, y - 86, 24, skin);
+    ctx.beginPath(); ctx.arc(x, y - 90, 25, Math.PI * 1.02, Math.PI * 1.98); ctx.fillStyle = o.hair; ctx.fill();
+    if (o.long) { rr(x - 27, y - 92, 10, 40, 5, o.hair); rr(x + 17, y - 92, 10, 40, 5, o.hair); }
+    if (o.vr) {
+      rr(x - 26, y - 98, 52, 22, 8, '#e9edf7'); rr(x - 22, y - 94, 44, 14, 6, '#5b6cff');
+      line(x - 26, y - 88, x - 30, y - 90, 4, '#333');
+    } else if (o.sleepy) {
+      line(x - 12, y - 86, x - 4, y - 86, 3, '#2a2030'); line(x + 4, y - 86, x + 12, y - 86, 3, '#2a2030');
+    } else {
+      circ(x - 8, y - 86, 3.2, '#2a2030'); circ(x + 8, y - 86, 3.2, '#2a2030');
+      ctx.beginPath(); ctx.arc(x, y - 78, 7, .15*Math.PI, .85*Math.PI); ctx.lineWidth = 2.5; ctx.strokeStyle = '#7a3b3b'; ctx.stroke();
+      circ(x - 15, y - 78, 4, 'rgba(255,120,120,.35)'); circ(x + 15, y - 78, 4, 'rgba(255,120,120,.35)');
+    }
+    if (o.phones) {
+      ctx.beginPath(); ctx.arc(x, y - 88, 28, Math.PI*1.05, Math.PI*1.95); ctx.lineWidth = 5; ctx.strokeStyle = '#222'; ctx.stroke();
+      rr(x - 33, y - 94, 10, 18, 4, '#222'); rr(x + 23, y - 94, 10, 18, 4, '#222');
+    }
+  }
+  const KIDS = [
+    { shirt: '#e0524a', hair: '#4a2c1a' },
+    { shirt: '#4f8df0', hair: '#e2b04a', long: true },
+    { shirt: '#3fbf7f', hair: '#1f1a17', skin: '#a86f4c' },
+    { shirt: '#a35fe0', hair: '#7a3b1e', long: true },
+  ];
+
+  function monitor(x, y, T, screen) {           // x,y = střed spodku
+    glow(x, y - 50, 90, 'rgba(120,180,255,.18)');
+    rr(x - 52, y - 92, 104, 82, 10, '#d9d4c4');
+    rr(x - 43, y - 84, 86, 62, 6, '#0d1a2e');
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x - 43, y - 84, 86, 62, 6); ctx.clip();
+    screen && screen(x - 43, y - 84, 86, 62, T);
+    ctx.restore();
+    rr(x - 16, y - 10, 32, 10, 3, '#bdb7a6');
+  }
+  function mcScreen(x, y, w, h, T) {             // kostičková krajina
+    rr(x, y, w, h, 0, '#6ec3ff');
+    const off = (T * 20) % 12;
+    for (let i = -1; i < 9; i++) {
+      const hh = 14 + ((i * 7 + Math.floor(T*1.7)) % 3) * 6;
+      rr(x + i*12 - off, y + h - hh, 12, hh, 0, '#7a5230');
+      rr(x + i*12 - off, y + h - hh, 12, 5, 0, '#4fae3c');
+    }
+  }
+  function table(y) {
+    rr(30, y, W - 60, 26, 6, '#7b5434'); rr(30, y, W - 60, 7, 4, '#9a6c45');
+    rr(60, y + 26, 14, 120, 3, '#5d3f26'); rr(W - 74, y + 26, 14, 120, 3, '#5d3f26');
+  }
+  const ui = [];                       // texty se kreslí ostře až po zvětšení pixelů
+  function txt(str, x, y, size, color, alpha = 1) {
+    ui.push(() => {
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.font = size + 'px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(str, x + size * .15, y + size * .15);
+      ctx.fillStyle = color; ctx.fillText(str, x, y);
+      ctx.restore();
+    });
+  }
+  function bubble(x, y, text, a) {
+    if (a <= 0) return;
+    ui.push(() => {
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.font = '15px "Press Start 2P", monospace';
+      const w = Math.round(ctx.measureText(text).width + 28), h = 40;
+      const bx = Math.round(x - w / 2), by = Math.round(y - h / 2 - (1 - a) * 12);
+      ctx.fillStyle = '#000'; ctx.fillRect(bx - 4, by - 4, w + 8, h + 8);       // pixelový rámeček
+      ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w, h);
+      ctx.fillStyle = '#d7dbe8'; ctx.fillRect(bx, by + h - 5, w, 5);
+      ctx.fillStyle = '#000'; ctx.fillRect(x - 8, by + h + 4, 16, 6); ctx.fillRect(x - 4, by + h + 10, 8, 6);
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - 4, by + h, 8, 8);
+      ctx.fillStyle = '#1a1d3c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, by + h / 2 + 1);
+      ctx.restore();
+    });
+  }
+
+  // ---------- SCÉNY ----------
+  const scenes = [
+    { tag: '16:00 · příchod', title: 'Sejde se parta', text: 'Kluci a holky, které baví to samé co tebe.',
+      draw(p, T) {
+        sky(T);
+        circ(600, 120, 46, '#fdf3cf'); glow(600, 120, 140, 'rgba(253,243,207,.18)');
+        rr(0, 780, W, 120, 0, '#101a3c');
+        // budova DDM
+        rr(110, 330, 500, 450, 10, '#26356a');
+        ctx.beginPath(); ctx.moveTo(90, 340); ctx.lineTo(360, 220); ctx.lineTo(630, 340); ctx.fillStyle = '#1c2856'; ctx.fill();
+        txt('DDM', 360, 300, 30, '#f2c14e');
+        let n = 0;
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+          if (r === 2 && (c === 1 || c === 2)) continue;
+          const lit = p > .05 + n * .045; n++;
+          const x = 150 + c * 112, y = 380 + r * 120;
+          if (lit) glow(x + 34, y + 36, 70, 'rgba(255,200,100,.25)');
+          rr(x, y, 68, 72, 6, lit ? '#ffd27a' : '#16204a');
+        }
+        rr(300, 640, 120, 140, 8, p > .3 ? '#ffd27a' : '#16204a');
+        if (p > .3) glow(360, 720, 130, 'rgba(255,200,100,.25)');
+        // děti přicházejí
+        KIDS.forEach((k, i) => {
+          const tx = 210 + i * 100, sx = -80 - i * 110;
+          const x = sx + (tx - sx) * ease(seg(p, 0, .75));
+          const walk = seg(p, 0, .75) < 1 ? Math.sin(T * 9 + i) : 0;
+          rr(x - 30, 730, 60, 22, 11, ['#6b8cff', '#ff8a5b', '#58c98a', '#ffcd4a'][i]); // spacák
+          kid(x, 745, { ...k, standing: true, legL: walk * 10, legR: -walk * 10,
+            armL: [-18, 38 + walk * 6], armR: [18, 38 - walk * 6] });
+        });
+      } },
+
+    { tag: 'LAN', title: 'Hrajeme spolu, ne každý sám', text: 'Po místní síti a bez internetu. Taktiku domlouváme tváří v tvář.',
+      draw(p, T) {
+        room(T);
+        const xs = [130, 285, 435, 590];
+        KIDS.forEach((k, i) => {
+          const tap = Math.sin(T * 14 + i * 2) * 3;
+          kid(xs[i], 668, { ...k, phones: i === 0 || i === 2, armL: [-6, 46 + tap], armR: [6, 46 - tap] });
+        });
+        table(640);
+        monitor(208, 640, T, mcScreen); monitor(512, 640, T, mcScreen);
+        // kabely a switch
+        rr(320, 740, 80, 30, 6, '#2b2f3a');
+        for (let i = 0; i < 4; i++) circ(334 + i * 17, 755, 4, Math.sin(T*10 + i*1.3) > 0 ? '#5dff8f' : '#1f5d35');
+        [[208, 640], [512, 640]].forEach(([mx], j) => {
+          const x1 = mx, y1 = 668, x2 = 340 + j * 40, y2 = 742;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(x1, y2, x2, y2);
+          ctx.lineWidth = 5; ctx.strokeStyle = j ? '#f2c14e' : '#5b9bff'; ctx.stroke();
+          const t = (T * .8 + j * .5) % 1;
+          const bx = (1-t)*(1-t)*x1 + 2*(1-t)*t*x1 + t*t*x2, by = (1-t)*(1-t)*y1 + 2*(1-t)*t*y2 + t*t*y2;
+          glow(bx, by, 14, 'rgba(255,255,255,.8)');
+        });
+        bubble(130, 500, 'Kryj mě!', seg(p, .1, .2));
+        bubble(400, 450, 'Postavím most!', seg(p, .35, .45));
+        bubble(590, 500, 'Jdeme spolu!', seg(p, .6, .7));
+      } },
+
+    { tag: 'Retro · VR · vláčky', title: 'Zkus si všechno', text: 'Retro koutek s NES, GBA a DOSem, virtuální realita a programovatelné vláčky Intelino.',
+      draw(p, T) {
+        room(T);
+        // retro TV
+        rr(60, 190, 300, 230, 22, '#5a4632'); rr(80, 210, 220, 180, 16, '#111');
+        ctx.save(); ctx.beginPath(); ctx.roundRect(80, 210, 220, 180, 16); ctx.clip();
+        rr(80, 210, 220, 180, 0, '#5c94fc');
+        for (let i = 0; i < 12; i++) rr(80 + i * 20, 362, 20, 28, 0, i % 2 ? '#c84c0c' : '#e09050');
+        const px = 80 + ((T * 50) % 240) - 20;
+        const jump = Math.abs(Math.sin(T * 3.2)) * 50;
+        rr(px, 334 - jump, 18, 28, 2, '#e52521'); rr(px + 2, 328 - jump, 14, 8, 2, '#ffcc99');
+        rr(150, 320, 26, 42, 0, '#2a9d2a');
+        for (let y = 210; y < 390; y += 4) { ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(80, y, 220, 2); }
+        ctx.restore();
+        circ(325, 250, 9, '#c9b48f'); circ(325, 285, 9, '#c9b48f');
+        // dítě ve VR
+        const w = Math.sin(T * 2.5);
+        kid(530, 520, { ...KIDS[1], standing: true, vr: true, armL: [-38 + w*10, -40 - w*20], armR: [40 - w*10, -30 + w*25] });
+        glow(530, 420, 120, 'rgba(91,108,255,.18)');
+        // koleje + vláček
+        const cx = 360, cy = 760, rx = 290, ry = 80;
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2); ctx.lineWidth = 16; ctx.strokeStyle = '#6b5b4b'; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2); ctx.lineWidth = 3; ctx.strokeStyle = '#c9c3b8'; ctx.stroke();
+        const cars = ['#e0524a', '#f2c14e', '#4f8df0'];
+        const order = cars.map((c, i) => { const a = T * .9 - i * .3; return { c, a, y: cy + Math.sin(a) * ry }; })
+                          .sort((a, b) => a.y - b.y);
+        order.forEach(({ c, a }) => {
+          const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+          rr(x - 26, y - 30, 52, 32, 8, c); rr(x - 18, y - 24, 36, 10, 4, 'rgba(255,255,255,.6)');
+          circ(x - 14, y + 3, 6, '#222'); circ(x + 14, y + 3, 6, '#222');
+        });
+      } },
+
+    { tag: 'Tvoření', title: 'Vymysli vlastní hru', text: 'Máš nápad? S pomocí AI z něj uděláme hru, kterou si pak zahraješ.',
+      draw(p, T) {
+        room(T);
+        kid(220, 668, { ...KIDS[2], armL: [10, 46], armR: [40, 40] });
+        // žárovka nápadu
+        const on = p > .15;
+        if (on) { glow(220, 470, 90, 'rgba(255,230,120,.5)');
+          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + T; line(220 + Math.cos(a)*40, 470 + Math.sin(a)*40, 220 + Math.cos(a)*56, 470 + Math.sin(a)*56, 4, '#ffe27a'); } }
+        circ(220, 470, 24, on ? '#ffe680' : '#55597a'); rr(210, 492, 20, 16, 4, '#9a9fb5');
+        table(640);
+        // velký monitor
+        rr(330, 360, 340, 270, 16, '#d9d4c4'); rr(348, 378, 304, 214, 8, '#0d1a2e');
+        rr(470, 620, 60, 20, 4, '#bdb7a6');
+        ctx.save(); ctx.beginPath(); ctx.rect(348, 378, 304, 214); ctx.clip();
+        const codeP = seg(p, .1, .5), gameP = seg(p, .5, .7);
+        if (gameP < 1) {
+          ctx.globalAlpha = 1 - gameP;
+          const cols = ['#f2c14e', '#7be0a0', '#8fb3ff', '#ff8a8a'];
+          for (let i = 0; i < 9; i++) {
+            const w = (60 + (i * 37) % 140) * clamp(codeP * 9 - i);
+            rr(366 + (i % 3) * 18, 392 + i * 22, w, 10, 4, cols[i % 4]);
+          }
+          ctx.globalAlpha = 1;
+        }
+        if (gameP > 0) {
+          ctx.globalAlpha = gameP;
+          rr(348, 378, 304, 214, 0, '#1b2b55');
+          for (let i = 0; i < 4; i++) rr(370 + i * 70, 540 - (i % 2) * 40, 54, 14, 4, '#3fbf7f');
+          const hx = 380 + ((T * 70) % 240), hy = 520 - (Math.floor(((T * 70) % 240) / 70) % 2) * 40 - Math.abs(Math.sin(T*6))*16;
+          rr(hx, hy - 18, 18, 22, 4, '#f2c14e'); circ(hx + 12, hy - 12, 2.5, '#1a1d3c');
+          circ(620, 400, 8, '#ffe680'); circ(560, 420, 6, '#ffe680');
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+        // AI čip
+        const fy = 330 + Math.sin(T * 2) * 10;
+        rr(600, fy - 30, 70, 56, 12, '#5b6cff');
+        txt('AI', 636, fy, 20, '#fff');
+        for (let i = 0; i < 3; i++) { const a = T * 2 + i * 2.1; circ(635 + Math.cos(a) * 50, fy + Math.sin(a) * 40, 3, '#fff'); }
+      } },
+
+    { tag: 'Pauza od obrazovek', title: 'Nejen u počítače', text: 'Hraní střídáme s deskovkami, kartami a protažením.',
+      draw(p, T) {
+        room(T);
+        const xs = [130, 285, 435, 590];
+        const up = ease(seg(p, .55, .68));
+        KIDS.forEach((k, i) => {
+          const wave = Math.sin(T * 4 + i);
+          const armL = up > 0 ? [-30 + 10 * (1 - up), 40 - 110 * up + wave * 8 * up] : [6, 46];
+          const armR = up > 0 ? [30 - 10 * (1 - up), 40 - 110 * up - wave * 8 * up] : [-6, 46];
+          kid(xs[i], 668 - up * 60, { ...k, armL, armR });
+        });
+        table(640);
+        // hrací deska + figurky + karty
+        ctx.save(); ctx.globalAlpha = 1 - up * .3;
+        rr(270, 596, 180, 44, 8, '#f6efe0');
+        const cols = ['#e0524a', '#f2c14e', '#3fbf7f', '#4f8df0'];
+        for (let i = 0; i < 8; i++) rr(282 + i * 20, 610, 16, 16, 4, cols[i % 4]);
+        const step = Math.floor(T * 1.5) % 8, hop = Math.abs(Math.sin(T * Math.PI * 1.5)) * 18;
+        circ(290 + step * 20, 598 - hop, 9, '#a35fe0');
+        const deal = seg(p, .05, .4);
+        [[110, -0.3], [250, -0.1], [470, .1], [610, .3]].forEach(([tx, rot], i) => {
+          const d = clamp(deal * 4 - i);
+          const x = 360 + (tx - 360) * ease(d), y = 560 + (620 - 560) * ease(d);
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rot * d);
+          rr(-20, -28, 40, 56, 6, '#fff'); rr(-14, -22, 28, 44, 4, cols[i]);
+          ctx.restore();
+        });
+        ctx.restore();
+        // vypnuté monitory vzadu
+        [80, 640].forEach(x => { rr(x - 40, 330, 80, 64, 8, '#cfcab9'); rr(x - 32, 338, 64, 46, 4, '#0b0f1c');
+          txt('PAUZA', x, 361, 9, '#7d89ad'); });
+      } },
+
+    { tag: 'Večer', title: 'Pizza, film a spacáky', text: 'Společná večeře, animák před spaním a noc s partou.',
+      draw(p, T) {
+        grad('#141a38', '#231c3e');
+        rr(0, 700, W, 200, 0, '#2f2433');
+        // okno s měsícem
+        rr(470, 90, 200, 170, 10, '#3a3060'); rr(482, 102, 176, 146, 6, '#0a1230');
+        circ(600, 160, 28, '#fdf3cf'); glow(600, 160, 70, 'rgba(253,243,207,.2)');
+        line(570, 102, 570, 248, 6, '#3a3060'); line(482, 175, 658, 175, 6, '#3a3060');
+        const film = seg(p, .35, .5);
+        if (film < 1) {                         // pizza
+          ctx.globalAlpha = 1 - film;
+          circ(360, 520, 150, '#d9933c'); circ(360, 520, 130, '#f2c14e');
+          const eaten = Math.floor(seg(p, .05, .33) * 5);
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * Math.PI * 2;
+            if (i < eaten) { ctx.beginPath(); ctx.moveTo(360, 520); ctx.arc(360, 520, 152, a, a + Math.PI / 4); ctx.fillStyle = '#231c3e'; ctx.fill(); continue; }
+            circ(360 + Math.cos(a + .4) * 85, 520 + Math.sin(a + .4) * 85, 15, '#c0392b');
+            circ(360 + Math.cos(a + .2) * 45, 520 + Math.sin(a + .2) * 45, 9, '#c0392b');
+          }
+          ctx.globalAlpha = 1;
+        }
+        if (film > 0) {                         // promítání + spacáky
+          ctx.globalAlpha = film;
+          const hue = (T * 40) % 360;
+          ctx.beginPath(); ctx.moveTo(360, 680); ctx.lineTo(60, 300); ctx.lineTo(420, 300); ctx.closePath();
+          ctx.fillStyle = 'rgba(200,220,255,.07)'; ctx.fill();
+          rr(40, 110, 400, 210, 8, `hsl(${hue},55%,55%)`);
+          circ(140 + Math.sin(T) * 60, 230, 30, '#fff'); circ(140 + Math.sin(T) * 60, 230, 12, '#1a1d3c');
+          rr(290, 200 + Math.sin(T*3) * 20, 70, 70, 14, '#fff3');
+          const bags = ['#6b8cff', '#ff8a5b', '#58c98a', '#ffcd4a'];
+          KIDS.forEach((k, i) => {
+            const x = 110 + i * 165, y = 760;
+            circ(x - 42, y - 6, 22, k.skin || '#f1c7a0');
+            ctx.beginPath(); ctx.arc(x - 46, y - 8, 23, Math.PI * .6, Math.PI * 1.5); ctx.fillStyle = k.hair; ctx.fill();
+            line(x - 50, y - 6, x - 44, y - 6, 3, '#2a2030'); line(x - 38, y - 6, x - 32, y - 6, 3, '#2a2030');
+            rr(x - 22, y - 30, 120, 56, 26, bags[i]);
+            rr(x - 22, y - 30, 120, 12, 6, 'rgba(255,255,255,.25)');
+          });
+          ctx.globalAlpha = 1;
+          const zz = seg(p, .7, 1);
+          if (zz > 0) {
+            for (let i = 0; i < 3; i++) {
+              const t = (T * .6 + i / 3) % 1;
+              txt('Z', 300 + i * 120 + Math.sin(t * 6) * 10, 700 - t * 120, 22, '#cfd8ff', zz * (1 - t));
+            }
+          }
+        }
+      } },
+
+    { tag: 'Ráno · turnaj', title: 'A na závěr velký turnaj!', text: 'Snídaně, finále a domů v 11:00. Přidáš se?',
+      draw(p, T) {
+        grad('#ff9a62', '#5b3c8f');
+        circ(360, 900, 260, '#ffd27a'); glow(360, 900, 500, 'rgba(255,210,120,.35)');
+        // pohár
+        const rise = ease(seg(p, 0, .35));
+        const ty = 620 - rise * 230;
+        glow(360, ty - 80, 160, 'rgba(255,230,140,.45)');
+        ctx.beginPath(); ctx.moveTo(300, ty - 150); ctx.lineTo(420, ty - 150); ctx.quadraticCurveTo(415, ty - 40, 360, ty - 30);
+        ctx.quadraticCurveTo(305, ty - 40, 300, ty - 150); ctx.fillStyle = '#f2c14e'; ctx.fill();
+        ctx.beginPath(); ctx.arc(300, ty - 110, 26, Math.PI * .5, Math.PI * 1.5); ctx.lineWidth = 10; ctx.strokeStyle = '#f2c14e'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(420, ty - 110, 26, Math.PI * 1.5, Math.PI * .5); ctx.stroke();
+        rr(345, ty - 32, 30, 30, 4, '#d9a52f'); rr(315, ty - 4, 90, 22, 6, '#7b5434');
+        txt('1', 361, ty - 92, 28, '#fff6d8');
+        // konfety
+        if (p > .3) for (let i = 0; i < 60; i++) {
+          const t = ((T * .35 + i * .137) % 1);
+          const x = (i * 61.7) % W + Math.sin(T * 2 + i) * 14, y = -20 + t * 760;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(T * 3 + i);
+          ctx.fillStyle = ['#f2c14e', '#e0524a', '#4f8df0', '#3fbf7f', '#fff'][i % 5];
+          ctx.fillRect(-5, -3, 10, 6); ctx.restore();
+        }
+        // skákající děti
+        KIDS.forEach((k, i) => {
+          const x = [110, 230, 490, 610][i];
+          const j = p > .35 ? Math.abs(Math.sin(T * 5 + i * .8)) * 40 : 0;
+          kid(x, 690 - j, { ...k, standing: true, armL: [-30, -60], armR: [30, -60] });
+        });
+      } },
+  ];
+
+  // ---------- přehrávání ----------
+  const tagEl = document.getElementById('capTag'), titleEl = document.getElementById('capTitle'), textEl = document.getElementById('capText');
+  const dotsEl = document.getElementById('dots');
+  const dots = scenes.map((s, i) => {
+    const b = document.createElement('button'); b.setAttribute('aria-label', s.title);
+    b.appendChild(document.createElement('i'));
+    b.addEventListener('click', e => { e.stopPropagation(); time = i * DUR + .01; });
+    dotsEl.appendChild(b); return b;
+  });
+
+  let time = 0, last = performance.now(), paused = false, shown = -1;
+  stage.addEventListener('click', () => { paused = !paused; stage.classList.toggle('paused', paused); });
+
+  function frame(now) {
+    const dt = clamp((now - last) / 1000, 0, .1); last = now;
+    if (!paused) time = (time + dt) % (DUR * scenes.length);
+    const i = Math.floor(time / DUR), p = (time % DUR) / DUR;
+    if (i !== shown) {
+      shown = i;
+      tagEl.textContent = `LEVEL ${i + 1}/${scenes.length} · ${scenes[i].tag}`;
+      titleEl.textContent = scenes[i].title;
+    }
+    // psací stroj
+    const full = scenes[i].text, n = Math.floor(clamp(p / .25) * full.length);
+    if (textEl.textContent.length !== n) textEl.textContent = full.slice(0, n);
+
+    // 1) svět v nízkém rozlišení
+    ui.length = 0; ctx = lctx;
+    lctx.setTransform(1 / LO, 0, 0, 1 / LO, 0, 0);
+    lctx.clearRect(0, 0, W, H);
+    scenes[i].draw(p, time);
+    // 2) zvětšení bez vyhlazení = pixel art
+    ctx = mctx;
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.imageSmoothingEnabled = false;
+    mctx.drawImage(lo, 0, 0, cv.width, cv.height);
+    mctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    // jemné CRT řádky
+    mctx.fillStyle = 'rgba(0,0,0,.13)';
+    for (let y = 0; y < H; y += LO * 2) mctx.fillRect(0, y, W, LO * .7);
+    // 3) ostré texty a bubliny
+    ui.forEach(f => f());
+    // HUD
+    mctx.font = '14px "Press Start 2P", monospace'; mctx.textAlign = 'left'; mctx.textBaseline = 'top';
+    mctx.fillStyle = '#000'; mctx.fillText('1P', 18, 20); mctx.fillStyle = '#fff'; mctx.fillText('1P', 16, 18);
+    for (let h = 0; h < 3; h++) { mctx.fillStyle = '#000'; mctx.fillText('♥', 58 + h * 22, 20); mctx.fillStyle = '#ff5a5a'; mctx.fillText('♥', 56 + h * 22, 18); }
+    // přechod mezi scénami (pixelové stmívání)
+    const f = Math.max(clamp(1 - p / .06), clamp((p - .94) / .06));
+    if (f > 0) {
+      const step = 40;
+      mctx.fillStyle = '#05081a';
+      for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+        const s = step * clamp(f * 1.6 - ((x + y) / (W + H)) * .6);
+        if (s > 0) mctx.fillRect(x + (step - s) / 2, y + (step - s) / 2, s, s);
+      }
+    }
+    dots.forEach((d, k) => d.firstChild.style.width = `calc(${k < i ? 100 : k === i ? p * 100 : 0}% - 4px)`);
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+
+  // ---------- hudba ----------
+  const music = document.getElementById('music'), soundBtn = document.getElementById('sound');
+  soundBtn.addEventListener('click', async e => {
+    e.stopPropagation();
+    if (music.paused) {
+      if (!music.src) music.src = HUDBA_SOUBOR;
+      music.volume = .4;
+      try { await music.play(); soundBtn.textContent = '♪ ZVUK: ZAP'; }
+      catch (err) { soundBtn.textContent = '♪ HUDBA CHYBÍ'; }
+    } else { music.pause(); soundBtn.textContent = '♪ ZVUK: VYP'; }
+  });
+})();
+</script>
+</body>
+</html>
