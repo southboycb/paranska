@@ -51,7 +51,7 @@
   .stage { position: relative; cursor: pointer; }
   canvas { display: block; width: 100%; aspect-ratio: 4 / 5; image-rendering: pixelated; }
   .sound {
-    position: absolute; top: 10px; right: 10px; z-index: 2;
+    position: absolute; top: 10px; right: 10px; z-index: 4;
     font-family: var(--px); font-size: .55rem; color: var(--gold); background: #000;
     border: 0; padding: 8px 10px; cursor: pointer; box-shadow: 0 0 0 2px var(--gold);
   }
@@ -61,6 +61,23 @@
     padding: 14px 18px; box-shadow: 0 0 0 3px #fff; display: none;
   }
   .stage.paused .paused-badge { display: block; }
+  .stage.waiting .paused-badge { display: none; }
+  .start {
+    position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; cursor: pointer;
+    background: rgba(5, 8, 26, .72); text-align: center; padding: 20px;
+  }
+  .start.hidden { display: none; }
+  .start-tri {
+    width: 64px; height: 76px; background: #fff;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    filter: drop-shadow(4px 4px 0 #000);
+  }
+  .start-txt {
+    font-family: "Rubik", system-ui, sans-serif; font-weight: 800; font-size: 2.1rem;
+    letter-spacing: .1em; color: var(--gold); text-shadow: 3px 3px 0 #000;
+  }
+  .start-sub { font-family: "Rubik", system-ui, sans-serif; font-weight: 500; font-size: 1rem; color: #fff; }
   .dialog {
     position: relative; padding: 14px 16px 16px; min-height: 132px; background: #05081a;
     border-top: 4px solid #000;
@@ -122,6 +139,11 @@
       <canvas id="cv"></canvas>
       <button type="button" class="sound" id="sound">♪ ZVUK: ZAP</button>
       <div class="paused-badge">❚❚</div>
+      <div class="start" id="start" role="button" tabindex="0" aria-label="Spustit animaci se zvukem">
+        <span class="start-tri"></span>
+        <span class="start-txt blink">PRESS START</span>
+        <span class="start-sub">Klepni a spusť animaci s hudbou</span>
+      </div>
     </div>
     <div class="dialog">
       <span class="cap-tag" id="capTag"></span>
@@ -592,8 +614,9 @@ document.getElementById('credit').textContent = HUDBA_KREDIT;
     dotsEl.appendChild(b); return b;
   });
 
-  let time = 0, last = performance.now(), paused = false, shown = -1;
-  stage.addEventListener('click', () => { paused = !paused; stage.classList.toggle('paused', paused); });
+  let time = DUR * .8, last = performance.now(), paused = true, shown = -1, started = false;
+  stage.classList.add('waiting');
+  stage.addEventListener('click', () => { if (!started) return; paused = !paused; stage.classList.toggle('paused', paused); });
 
   function frame(now) {
     const dt = clamp((now - last) / 1000, 0, .1); last = now;
@@ -644,26 +667,30 @@ document.getElementById('credit').textContent = HUDBA_KREDIT;
   resize();
   requestAnimationFrame(frame);
 
-  // ---------- hudba (výchozí stav: zapnuto) ----------
+  // ---------- PRESS START + hudba ----------
   const music = document.getElementById('music'), soundBtn = document.getElementById('sound');
+  const startEl = document.getElementById('start');
   music.src = HUDBA_SOUBOR; music.volume = .4;
   let musicOn = true;
   const label = () => soundBtn.textContent = musicOn ? '♪ ZVUK: ZAP' : '♪ ZVUK: VYP';
-  const tryPlay = () => music.play().then(() => true).catch(() => false);
-  // prohlížeče blokují zvuk před první interakcí → spustíme ho při prvním dotyku / kliknutí / klávese
-  const firstGesture = () => {
-    if (musicOn && music.paused) tryPlay();
-    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.removeEventListener(ev, firstGesture, true));
-  };
-  tryPlay().then(ok => {
-    if (!ok) ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, firstGesture, true));
-  });
   music.addEventListener('error', () => { soundBtn.textContent = '♪ HUDBA CHYBÍ'; });
   label();
+
+  function start(e) {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    if (started) return;
+    started = true; paused = false; time = 0;
+    stage.classList.remove('waiting');
+    startEl.classList.add('hidden');
+    if (musicOn) music.play().catch(() => {});
+  }
+  startEl.addEventListener('click', start);
+  startEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') start(e); });
+
   soundBtn.addEventListener('click', e => {
     e.stopPropagation();
     musicOn = !musicOn;
-    if (musicOn) tryPlay(); else music.pause();
+    if (musicOn && started) music.play().catch(() => {}); else music.pause();
     label();
   });
 })();
