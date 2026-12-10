@@ -6,7 +6,7 @@
 <title>Pařanská noc – DDM České Budějovice</title>
 <meta name="description" content="Herní přespávačka pro děti 10–14 let. 28.–29. 1. 2027, DDM České Budějovice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&family=Rubik:wght@500;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0b1026; --panel: #141c3d; --ink: #000;
@@ -81,13 +81,25 @@
   .info span { font-weight: 700; font-size: 1.02rem; }
   .info small { display: block; color: var(--muted); font-size: .8rem; }
   .cta {
-    display: block; text-align: center; text-decoration: none; margin: 0 8px;
-    font-family: var(--px); font-size: .95rem; line-height: 1.5; color: #1a1405; background: var(--gold);
-    padding: 18px 12px; box-shadow: inset -6px -6px 0 var(--gold-d), inset 6px 6px 0 #ffe7a3, 0 0 0 4px #000, 6px 6px 0 4px #000;
+    display: block; position: relative; text-align: center; text-decoration: none; margin: 8px 12px 0;
+    font-family: "Rubik", system-ui, sans-serif; font-weight: 800; font-size: 1.85rem; line-height: 1.2; letter-spacing: .07em;
+    color: #fff; background: #e0412f; padding: 18px 12px 18px 56px;
+    text-shadow: 3px 3px 0 #5a0f08;
+    box-shadow: inset -6px -6px 0 #9e2418, inset 6px 6px 0 #ff8a73,
+      0 0 0 4px #000, 0 0 0 8px var(--gold), 6px 6px 0 8px #000;
     transition: transform .05s;
   }
-  .cta:active { transform: translate(4px, 4px); box-shadow: inset -6px -6px 0 var(--gold-d), inset 6px 6px 0 #ffe7a3, 0 0 0 4px #000; }
-  .cta small { display: block; font-family: var(--body); font-size: .9rem; font-weight: 600; margin-top: 6px; }
+  .cta:active { transform: translate(4px, 4px);
+    box-shadow: inset -6px -6px 0 #9e2418, inset 6px 6px 0 #ff8a73, 0 0 0 4px #000, 0 0 0 8px var(--gold); }
+  .cta .play {
+    position: absolute; left: 26px; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 43px; background: #fff;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .cta small {
+    display: block; font-family: "Rubik", system-ui, sans-serif;
+    font-size: .95rem; font-weight: 500; letter-spacing: .03em; margin-top: 10px; color: #ffe3dc; text-shadow: none;
+  }
   .parents { padding: 18px 18px 16px; margin-top: 34px; }
   .parents h2 { margin: 0 0 12px; font-family: var(--px); font-weight: 400; font-size: .8rem; color: var(--gold); }
   .parents p { margin: 0 0 10px; }
@@ -109,7 +121,7 @@
     <div class="stage" id="stage">
       <canvas id="cv"></canvas>
       <button type="button" class="sound" id="sound">♪ ZVUK: VYP</button>
-      <div class="paused-badge">PAUZA</div>
+      <div class="paused-badge">❚❚</div>
     </div>
     <div class="dialog">
       <span class="cap-tag" id="capTag"></span>
@@ -124,12 +136,13 @@
   <div class="info">
     <div><b>KDY</b><span>28.–29. 1. 2027</span><small>16:00 – 11:00</small></div>
     <div><b>VĚK</b><span>10–14 let</span><small>jinak po domluvě</small></div>
-    <div><b>CENA</b><span>400 Kč</span><small>jídlo a pití v ceně</small></div>
+    <div><b>CENA</b><span>450 Kč</span><small>jídlo a pití v ceně</small></div>
   </div>
 
   <a class="cta" id="cta" href="#" target="_blank" rel="noopener">
-    ▶ CHCI TAM!
-    <small>Přihláška · počet míst je omezený</small>
+    <span class="play" aria-hidden="true"></span>
+    CHCI TAM!
+    <small>Přesměrovat na přihlášku</small>
   </a>
 
   <section class="parents px-box">
@@ -148,7 +161,7 @@
 
 <script>
 /* ====== NASTAVENÍ – tady upravuješ ====== */
-const PRIHLASKA_URL = "SEM_VLOZ_ODKAZ_NA_PRIHLASKU";
+const PRIHLASKA_URL = "https://www.ddmcb.cz/action/paranska-noc/";
 const HUDBA_SOUBOR  = "hudba.mp3";   // mp3 nahraj do repozitáře vedle index.html
 const HUDBA_KREDIT  = "Hudba: The Return of the 8-bit Era – DJARTMUSIC (Pixabay)";
 /* ======================================== */
@@ -431,34 +444,62 @@ document.getElementById('credit').textContent = HUDBA_KREDIT;
     { tag: 'Pauza od obrazovek', title: 'Nejen u počítače', text: 'Hraní střídáme s deskovkami, kartami a protažením.',
       draw(p, T) {
         room(T);
-        const xs = [130, 285, 435, 590];
-        const up = ease(seg(p, .55, .68));
-        KIDS.forEach((k, i) => {
-          const wave = Math.sin(T * 4 + i);
-          const armL = up > 0 ? [-30 + 10 * (1 - up), 40 - 110 * up + wave * 8 * up] : [6, 46];
-          const armR = up > 0 ? [30 - 10 * (1 - up), 40 - 110 * up - wave * 8 * up] : [-6, 46];
-          kid(xs[i], 668 - up * 60, { ...k, armL, armR });
-        });
-        table(640);
-        // hrací deska + figurky + karty
-        ctx.save(); ctx.globalAlpha = 1 - up * .3;
-        rr(270, 596, 180, 44, 8, '#f6efe0');
-        const cols = ['#e0524a', '#f2c14e', '#3fbf7f', '#4f8df0'];
-        for (let i = 0; i < 8; i++) rr(282 + i * 20, 610, 16, 16, 4, cols[i % 4]);
-        const step = Math.floor(T * 1.5) % 8, hop = Math.abs(Math.sin(T * Math.PI * 1.5)) * 18;
-        circ(290 + step * 20, 598 - hop, 9, '#a35fe0');
-        const deal = seg(p, .05, .4);
-        [[110, -0.3], [250, -0.1], [470, .1], [610, .3]].forEach(([tx, rot], i) => {
-          const d = clamp(deal * 4 - i);
-          const x = 360 + (tx - 360) * ease(d), y = 560 + (620 - 560) * ease(d);
-          ctx.save(); ctx.translate(x, y); ctx.rotate(rot * d);
-          rr(-20, -28, 40, 56, 6, '#fff'); rr(-14, -22, 28, 44, 4, cols[i]);
-          ctx.restore();
-        });
-        ctx.restore();
         // vypnuté monitory vzadu
         [80, 640].forEach(x => { rr(x - 40, 330, 80, 64, 8, '#cfcab9'); rr(x - 32, 338, 64, 46, 4, '#0b0f1c');
-          txt('PAUZA', x, 361, 9, '#7d89ad'); });
+          txt('OFF', x, 361, 10, '#7d89ad'); });
+        const xs = [120, 275, 445, 600];
+        const up = ease(seg(p, .6, .72));
+        KIDS.forEach((k, i) => {
+          const wave = Math.sin(T * 4 + i);
+          const armL = up > 0 ? [-30 + 10 * (1 - up), 40 - 110 * up + wave * 8 * up] : (i === 0 || i === 3 ? [26, 34] : [10, 46]);
+          const armR = up > 0 ? [30 - 10 * (1 - up), 40 - 110 * up - wave * 8 * up] : (i === 0 || i === 3 ? [-10, 34] : [-10, 46]);
+          kid(xs[i], 612 - up * 50, { ...k, armL, armR });
+        });
+        // stůl v perspektivě (pohled shora)
+        const poly = (pts, c) => { ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
+        poly([[80, 600], [640, 600], [700, 730], [20, 730]], '#8a5f3b');
+        rr(20, 730, 680, 26, 4, '#6b4a2f');
+        rr(50, 756, 16, 110, 3, '#5d3f26'); rr(654, 756, 16, 110, 3, '#5d3f26');
+        // Člověče, nezlob se na stole
+        const B = [[250, 612], [470, 612], [500, 712], [220, 712]];      // rohy desky
+        const at = (u, v) => {
+          const tx = B[0][0] + (B[1][0] - B[0][0]) * u, ty = B[0][1];
+          const bx = B[3][0] + (B[2][0] - B[3][0]) * u, by = B[3][1];
+          return [tx + (bx - tx) * v, ty + (by - ty) * v];
+        };
+        const quad = (u1, v1, u2, v2, c) => poly([at(u1, v1), at(u2, v1), at(u2, v2), at(u1, v2)], c);
+        rr(B[3][0] - 4, B[3][1], B[2][0] - B[3][0] + 8, 8, 2, '#c9b98f');
+        poly(B, '#f6efe0');
+        const cols = ['#e0524a', '#f2c14e', '#3fbf7f', '#4f8df0'];
+        quad(.04, .05, .3, .32, cols[0]); quad(.7, .05, .96, .32, cols[1]);
+        quad(.7, .68, .96, .95, cols[2]); quad(.04, .68, .3, .95, cols[3]);
+        quad(.4, .04, .6, .96, '#e4dcc8'); quad(.04, .4, .96, .6, '#e4dcc8');
+        // figurky; jedna skáče po cestě
+        const pawn = ([x, y], c, h = 0) => { rr(x - 7, y - 16 - h, 14, 16, 5, c); circ(x, y - 20 - h, 6, c); };
+        pawn(at(.17, .2), cols[0]); pawn(at(.83, .2), cols[1]); pawn(at(.83, .82), cols[2]);
+        const path = [[.5, .1], [.5, .3], [.5, .5], [.3, .5], [.12, .5], [.5, .7], [.5, .9]];
+        const st = Math.floor(T * 1.4) % path.length, hop = Math.abs(Math.sin(T * Math.PI * 1.4)) * 14;
+        pawn(at(...path[st]), cols[3], hop);
+        // kostka
+        const roll = Math.floor(T * 2.5) % 6 + 1, dy = Math.abs(Math.sin(T * Math.PI * 2.5)) * 22;
+        ctx.save(); ctx.translate(580, 680 - dy); ctx.rotate(Math.sin(T * 5) * .3);
+        rr(-18, -18, 36, 36, 7, '#fff');
+        const pips = { 1: [[0, 0]], 2: [[-8, -8], [8, 8]], 3: [[-8, -8], [0, 0], [8, 8]], 4: [[-8, -8], [8, -8], [-8, 8], [8, 8]],
+          5: [[-8, -8], [8, -8], [0, 0], [-8, 8], [8, 8]], 6: [[-8, -9], [8, -9], [-8, 0], [8, 0], [-8, 9], [8, 9]] }[roll];
+        pips.forEach(([px, py]) => circ(px, py, 3.6, '#1a1d3c'));
+        ctx.restore();
+        // karty v rukou (vějíř) – dokud se neprotahují
+        if (up < .5) [[xs[0] + 22, 610], [xs[3] - 22, 610]].forEach(([cx, cy], j) => {
+          for (let c = 0; c < 3; c++) {
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate((c - 1) * .3 + (j ? -.1 : .1));
+            rr(-13, -40, 26, 38, 4, '#fff'); rr(-9, -36, 18, 30, 3, cols[(c + j * 2) % 4]);
+            ctx.restore();
+          }
+        });
+        // rozehraný balíček karet na stole
+        ctx.save(); ctx.translate(150, 690); ctx.rotate(-.15);
+        for (let c = 0; c < 4; c++) rr(-20 + c * 3, -14 - c * 3, 40, 28, 4, c === 3 ? '#e0524a' : '#fff');
+        ctx.restore();
       } },
 
     { tag: 'Večer', title: 'Pizza, film a spacáky', text: 'Společná večeře, animák před spaním a noc s partou.',
