@@ -120,7 +120,7 @@
   <div class="px-box">
     <div class="stage" id="stage">
       <canvas id="cv"></canvas>
-      <button type="button" class="sound" id="sound">♪ ZVUK: VYP</button>
+      <button type="button" class="sound" id="sound">♪ ZVUK: ZAP</button>
       <div class="paused-badge">❚❚</div>
     </div>
     <div class="dialog">
@@ -157,7 +157,7 @@
   <p class="credit" id="credit"></p>
 </div>
 
-<audio id="music" loop preload="none"></audio>
+<audio id="music" loop preload="auto"></audio>
 
 <script>
 /* ====== NASTAVENÍ – tady upravuješ ====== */
@@ -644,16 +644,27 @@ document.getElementById('credit').textContent = HUDBA_KREDIT;
   resize();
   requestAnimationFrame(frame);
 
-  // ---------- hudba ----------
+  // ---------- hudba (výchozí stav: zapnuto) ----------
   const music = document.getElementById('music'), soundBtn = document.getElementById('sound');
-  soundBtn.addEventListener('click', async e => {
+  music.src = HUDBA_SOUBOR; music.volume = .4;
+  let musicOn = true;
+  const label = () => soundBtn.textContent = musicOn ? '♪ ZVUK: ZAP' : '♪ ZVUK: VYP';
+  const tryPlay = () => music.play().then(() => true).catch(() => false);
+  // prohlížeče blokují zvuk před první interakcí → spustíme ho při prvním dotyku / kliknutí / klávese
+  const firstGesture = () => {
+    if (musicOn && music.paused) tryPlay();
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.removeEventListener(ev, firstGesture, true));
+  };
+  tryPlay().then(ok => {
+    if (!ok) ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, firstGesture, true));
+  });
+  music.addEventListener('error', () => { soundBtn.textContent = '♪ HUDBA CHYBÍ'; });
+  label();
+  soundBtn.addEventListener('click', e => {
     e.stopPropagation();
-    if (music.paused) {
-      if (!music.src) music.src = HUDBA_SOUBOR;
-      music.volume = .4;
-      try { await music.play(); soundBtn.textContent = '♪ ZVUK: ZAP'; }
-      catch (err) { soundBtn.textContent = '♪ HUDBA CHYBÍ'; }
-    } else { music.pause(); soundBtn.textContent = '♪ ZVUK: VYP'; }
+    musicOn = !musicOn;
+    if (musicOn) tryPlay(); else music.pause();
+    label();
   });
 })();
 </script>
